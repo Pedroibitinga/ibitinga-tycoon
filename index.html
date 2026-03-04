@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Império do Bordado - Ibitinga</title>
+<style>
+body{
+margin:0;
+font-family:Verdana;
+background:linear-gradient(#8fd3ff,#e6f7ff);
+text-align:center;
+transition:background 2s;
+}
+
+#startScreen{
+position:fixed;
+width:100%;
+height:100%;
+background:linear-gradient(#0f2027,#203a43,#2c5364);
+color:white;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+z-index:10;
+}
+
+#startScreen h1{
+font-size:40px;
+margin-bottom:20px;
+}
+
+#map{
+display:grid;
+grid-template-columns:repeat(12,64px);
+grid-template-rows:repeat(8,64px);
+gap:4px;
+justify-content:center;
+margin:10px;
+}
+
+.tile{
+width:64px;
+height:64px;
+background:#69b34c;
+border-radius:8px;
+cursor:pointer;
+position:relative;
+box-shadow:inset 0 0 5px #2e6b1f;
+}
+
+.locked{background:#555;}
+.salon{background:#e0e0e0;}
+.shop{background:#ffd54f;}
+
+.level{
+position:absolute;
+top:2px;
+right:4px;
+font-size:10px;
+}
+
+.bar{
+position:absolute;
+bottom:2px;
+left:2px;
+height:6px;
+background:#ff9800;
+border-radius:3px;
+}
+
+button{
+padding:8px;
+margin:5px;
+border:none;
+border-radius:6px;
+background:#ff9800;
+color:white;
+cursor:pointer;
+font-weight:bold;
+}
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+<h1>🧵 IMPÉRIO DO BORDADO</h1>
+<h2>Ibitinga Edition</h2>
+<button onclick="startGame()">JOGAR</button>
+</div>
+
+<div id="topbar" style="display:none;background:#1c1c1c;color:white;padding:10px;">
+💰 <span id="money">500</span> |
+📦 <span id="bundles">0</span> |
+👷 <span id="workers">1</span>
+<button onclick="toggleFeira()">🎪 Feira</button>
+<button onclick="buySkin()">💎 Skin (1000)</button>
+</div>
+
+<div id="map"></div>
+
+<audio id="bgm" loop>
+<source src="https://cdn.pixabay.com/audio/2022/03/15/audio_1b8c0f08c1.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+let money=500;
+let bundles=0;
+let feira=false;
+let workers=1;
+let skinLevel=1;
+
+let map=[];
+const size=96;
+const buildCost=200;
+const expandCost=800;
+
+function startGame(){
+document.getElementById("startScreen").style.display="none";
+document.getElementById("topbar").style.display="block";
+document.getElementById("bgm").play();
+createMap();
+updateUI();
+}
+
+function updateUI(){
+document.getElementById("money").innerText=money;
+document.getElementById("bundles").innerText=bundles;
+document.getElementById("workers").innerText=workers;
+}
+
+function createMap(){
+const m=document.getElementById("map");
+m.innerHTML="";
+for(let i=0;i<size;i++){
+let tile=document.createElement("div");
+tile.className="tile";
+tile.onclick=()=>clickTile(i);
+m.appendChild(tile);
+
+if(!map[i]) map[i]={type:"empty",locked:i>23,level:1};
+
+if(map[i].locked) tile.classList.add("locked");
+
+if(map[i].type==="salon"){
+tile.classList.add("salon");
+tile.innerHTML=getSalonEmoji()+"<div class='level'>Nv."+map[i].level+"</div>";
+startProduction(i);
+}
+}
+}
+
+function getSalonEmoji(){
+if(skinLevel==1) return "🏭";
+if(skinLevel==2) return "🏢";
+if(skinLevel==3) return "🏰";
+return "🏭";
+}
+
+function clickTile(i){
+let tile=document.getElementsByClassName("tile")[i];
+let data=map[i];
+
+if(data.locked){
+if(money>=expandCost){
+money-=expandCost;
+data.locked=false;
+tile.classList.remove("locked");
+updateUI();
+}
+return;
+}
+
+if(data.type==="empty"){
+if(money>=buildCost){
+money-=buildCost;
+data.type="salon";
+data.level=1;
+tile.classList.add("salon");
+tile.innerHTML=getSalonEmoji()+"<div class='level'>Nv.1</div>";
+startProduction(i);
+updateUI();
+}
+}
+else if(data.type==="salon"){
+if(money>=300){
+money-=300;
+data.level++;
+tile.innerHTML=getSalonEmoji()+"<div class='level'>Nv."+data.level+"</div>";
+updateUI();
+}
+}
+}
+
+function startProduction(i){
+let tile=document.getElementsByClassName("tile")[i];
+if(tile.querySelector(".bar")) return;
+
+let bar=document.createElement("div");
+bar.className="bar";
+tile.appendChild(bar);
+
+let progress=0;
+
+setInterval(()=>{
+progress+=workers;
+bar.style.width=progress+"%";
+
+if(progress>=100){
+bundles++;
+money+=feira?200:100;
+progress=0;
+updateUI();
+}
+},400);
+}
+
+function hireWorker(){
+if(money>=300){
+money-=300;
+workers++;
+updateUI();
+}
+}
+
+function toggleFeira(){
+feira=!feira;
+alert(feira?"🎪 Feira ativa! Lucro dobrado!":"Feira encerrada!");
+}
+
+function buySkin(){
+if(money>=1000){
+money-=1000;
+skinLevel++;
+alert("Nova Skin desbloqueada!");
+createMap();
+updateUI();
+}
+}
+
+createMap();
+updateUI();
+</script>
+
+</body>
+</html>
